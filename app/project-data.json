@@ -1,0 +1,39 @@
+{
+  "projects": [
+    {
+      "name": "Contributor Welcome Refresh",
+      "owner": "Maya Chen",
+      "status": "In progress",
+      "recentActivity": "Published the first draft of the contributor guide.",
+      "priority": "High"
+    },
+    {
+      "name": "Mobile Checkout Improvements",
+      "owner": "Jordan Patel",
+      "status": "At risk",
+      "recentActivity": "Waiting on analytics events to confirm the new funnel.",
+      "priority": "High"
+    },
+    {
+      "name": "Design System Foundations",
+      "owner": "Alex Rivera",
+      "status": "In progress",
+      "recentActivity": "Added accessible form controls to the component library.",
+      "priority": "Medium"
+    },
+    {
+      "name": "Q3 Customer Insights",
+      "owner": "Sam Okafor",
+      "status": "Planning",
+      "recentActivity": "Scheduled interviews with five pilot customers.",
+      "priority": "Medium"
+    },
+    {
+      "name": "Platform Reliability Sprint",
+      "owner": "Priya Nair",
+      "status": "Complete",
+      "recentActivity": "Reduced average API recovery time by 18%.",
+      "priority": "Low"
+    }
+  ]
+}

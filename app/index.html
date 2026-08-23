@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A contributor-friendly overview of project progress and priorities.">
+  <title>Project Pulse</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="dashboard" aria-labelledby="page-title">
+    <header class="dashboard__header">
+      <div>
+      <p class="dashboard__eyebrow">Team workspace</p>
+      <h1 id="page-title">Project Pulse</h1>
+      <p class="dashboard__subtitle">A quick read on what is moving, what needs attention, and who is leading the way.</p>
+      </div>
+    </header>
+
+    <section class="summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">At a glance</h2>
+      <dl class="summary-metrics" id="summary-metrics">
+        <div class="summary__metric">
+          <dt class="summary__label">Projects</dt>
+          <dd class="summary__value" id="project-count">—</dd>
+          <dd class="summary__trend">Tracked in this workspace</dd>
+        </div>
+        <div class="summary__metric">
+          <dt class="summary__label">In progress</dt>
+          <dd class="summary__value" id="active-count">—</dd>
+          <dd class="summary__trend">Active initiatives</dd>
+        </div>
+        <div class="summary__metric">
+          <dt class="summary__label">High priority</dt>
+          <dd class="summary__value" id="priority-count">—</dd>
+          <dd class="summary__trend summary__trend--positive">Needs attention first</dd>
+        </div>
+        <div class="summary__metric">
+          <dt class="summary__label">At risk</dt>
+          <dd class="summary__value" id="risk-count">—</dd>
+          <dd class="summary__trend">Watch closely</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="projects-section" aria-labelledby="projects-title">
+      <div class="projects__toolbar">
+        <h2 class="projects__title" id="projects-title">Current projects</h2>
+        <p class="projects__count" id="project-status" role="status" aria-live="polite">Loading projects…</p>
+      </div>
+      <div id="project-list" class="project-grid" aria-live="polite" aria-busy="true">
+        <div class="state is-loading" role="status" aria-label="Loading project updates"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const projectList = document.querySelector("#project-list");
+      const projectStatus = document.querySelector("#project-status");
+      const projectCount = document.querySelector("#project-count");
+      const activeCount = document.querySelector("#active-count");
+      const priorityCount = document.querySelector("#priority-count");
+      const riskCount = document.querySelector("#risk-count");
+
+      function showState(message, stateClass) {
+        projectList.replaceChildren();
+        const state = document.createElement("section");
+        state.className = `state ${stateClass}`;
+        state.setAttribute("role", "status");
+        addText(state, "h3", "state__title", stateClass === "state--error" ? "Unable to load projects" : "No projects yet");
+        addText(state, "p", "state__message", message);
+        projectList.append(state);
+        projectList.setAttribute("aria-busy", "false");
+      }
+
+      function addText(parent, tagName, className, text) {
+        const element = document.createElement(tagName);
+        element.className = className;
+        element.textContent = text;
+        parent.append(element);
+        return element;
+      }
+
+      function renderProjects(projects) {
+        if (!Array.isArray(projects) || projects.length === 0) {
+          projectStatus.textContent = "No projects to show";
+          showState("There are no project updates to display yet.", "state--empty");
+          return;
+        }
+
+        const validProjects = projects.filter((project) => project && typeof project === "object");
+        if (validProjects.length === 0) {
+          projectStatus.textContent = "No projects to show";
+          showState("There are no project updates to display yet.", "state--empty");
+          return;
+        }
+
+        projectList.replaceChildren();
+        projectList.setAttribute("aria-busy", "false");
+        validProjects.forEach((project) => {
+          const card = document.createElement("article");
+          card.className = "project-card";
+
+          const header = document.createElement("header");
+          header.className = "project-card__header";
+          const heading = addText(header, "h3", "project-card__title", String(project.name ?? "Unnamed project"));
+          heading.id = `project-${validProjects.indexOf(project)}`;
+          card.setAttribute("aria-labelledby", heading.id);
+
+          const badges = document.createElement("div");
+          badges.className = "project-card__badges";
+          const status = String(project.status ?? "Not provided");
+          const priority = String(project.priority ?? "Not provided");
+          const statusClass = {
+            "At risk": "at-risk",
+            Blocked: "blocked",
+            "In progress": "on-track",
+            Planning: "on-track",
+            Complete: "on-track"
+          }[status] ?? "on-track";
+          const priorityClass = priority === "High" ? "high" : "";
+          addText(badges, "span", `status-badge status-badge--${statusClass}`, status);
+          addText(badges, "span", `priority-badge${priorityClass ? ` priority-badge--${priorityClass}` : ""}`, priority);
+          header.append(badges);
+          card.append(header);
+
+          addText(card, "p", "project-card__description", `Owner: ${String(project.owner ?? "Not provided")}`);
+          const activity = document.createElement("p");
+          activity.className = "project-card__activity";
+          activity.setAttribute("aria-label", "Recent activity");
+          activity.textContent = `Recent activity: ${String(project.recentActivity ?? "Not provided")}`;
+          card.append(activity);
+          projectList.append(card);
+        });
+
+        const activeStatuses = new Set(["In progress", "At risk", "Planning"]);
+        projectCount.textContent = String(validProjects.length);
+        activeCount.textContent = String(validProjects.filter((project) => activeStatuses.has(project.status)).length);
+        priorityCount.textContent = String(validProjects.filter((project) => String(project.priority).toLowerCase() === "high").length);
+        riskCount.textContent = String(validProjects.filter((project) => project.status === "At risk").length);
+        projectStatus.textContent = `${validProjects.length} project${validProjects.length === 1 ? "" : "s"} tracked`;
+      }
+
+      fetch("project-data.json")
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error(`Project data request failed with status ${response.status}`);
+          }
+          return response.json();
+        })
+        .then((data) => renderProjects(data.projects))
+        .catch(() => {
+          projectStatus.textContent = "Unable to load projects";
+          showState("Project updates could not be loaded. Please try again later.", "state--error");
+        });
+    })();
+  </script>
+</body>
+</html>
